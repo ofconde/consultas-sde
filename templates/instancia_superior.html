@@ -99,6 +99,7 @@ let META = { estado_carpeta_color: {} };
 let ESTADOS_CARPETA = [];
 let LINEAS = [];
 let PROGRAMAS = [];
+let GARANTIAS = [];
 
 // Puntos de miles mientras se escribe el monto — se manda igual sin
 // formatear (_parse_monto del backend ya limpia cualquier "." o "$").
@@ -141,6 +142,18 @@ function selPrograma(c){
     </select>`;
 }
 
+function selGarantia(c){
+  const actual = c.garantia && c.garantia !== '—' ? c.garantia : '';
+  // Un valor viejo que ya no está en el catálogo se conserva visible en vez de borrarse en silencio.
+  const lista = actual && !GARANTIAS.includes(actual) ? [actual, ...GARANTIAS] : GARANTIAS;
+  const opciones = lista.map(g =>
+    `<option value="${escapeHtml(g)}" ${actual===g?'selected':''}>${escapeHtml(g)}</option>`).join('');
+  return `<select class="is-sel-plain is-garantia" onchange="cambiarGarantia(${c.id}, this.value)">
+      <option value="" ${!actual?'selected':''}>— Sin garantía —</option>
+      ${opciones}
+    </select>`;
+}
+
 function filaHTML(c){
   return `<tr>
       <td>${escapeHtml(c.tecnico)}</td>
@@ -152,7 +165,7 @@ function filaHTML(c){
           style="text-align:right;width:100%;border:1px solid ${c.monto_editado ? 'var(--amber)' : 'transparent'};border-radius:0.375rem;padding:0.25rem 0.375rem;font:inherit;background:${c.monto_editado ? '#fdf3e0' : 'transparent'}">
       </td>
       <td>${selLinea(c)}${selPrograma(c)}</td>
-      <td>${escapeHtml(c.garantia)}</td>
+      <td>${selGarantia(c)}</td>
       <td style="text-align:center"><input type="checkbox" class="is-firmado" data-id="${c.id}" ${c.firmado?'checked':''}></td>
       <td>${selEstadoCarpeta(c)}</td>
       <td><textarea class="is-nota" data-id="${c.id}" placeholder="Anotaciones del caso…">${escapeHtml(c.detalle_estado)}</textarea></td>
@@ -235,6 +248,7 @@ async function cargar(){
   ESTADOS_CARPETA = cat.ESTADO_CARPETA || [];
   LINEAS = cat.LINEA || [];
   PROGRAMAS = cat.PROGRAMA || [];
+  GARANTIAS = cat.GARANTIA || [];
   const d = await (await fetch('/api/consultas/instancia-superior')).json();
 
   CASOS = d.casos;
@@ -284,6 +298,14 @@ async function cambiarLinea(id, valor){
   await fetch('/api/consultas/'+id, {
     method: 'PATCH', headers: {'Content-Type':'application/json'},
     body: JSON.stringify({linea: valor}),
+  });
+  cargar();
+}
+
+async function cambiarGarantia(id, valor){
+  await fetch('/api/consultas/'+id, {
+    method: 'PATCH', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({garantia: valor}),
   });
   cargar();
 }
